@@ -2,16 +2,25 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>推箱子 Sokoban</title>
 <style>
 * { box-sizing: border-box; }
-body {
+html, body {
   margin: 0;
+  padding: 0;
   background: #151d2b;
   color: #edf2fa;
   font-family: "Microsoft YaHei", sans-serif;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
 }
+button, canvas {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 header { text-align: center; padding: 14px 10px 6px; }
 header h1 { margin: 0; font-size: 24px; letter-spacing: 2px; }
 header p { color: #aab7ca; font-size: 12px; margin: 4px 0 0; }
@@ -42,7 +51,6 @@ canvas {
   border: 5px solid #8795a8;
   border-radius: 7px;
   cursor: pointer;
-  touch-action: manipulation;
 }
 
 .panel {
@@ -114,27 +122,52 @@ button:active { transform: scale(.97); }
 }
 .rules h3 { color: white; }
 
-/* 顶部手机栏默认隐藏 */
-.mobile-bar { display: none; }
+/* 竖屏专用大方向键，默认隐藏 */
+.portrait-dpad {
+  display: none;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  width: 94vw;
+  max-width: 640px;
+  margin: 12px auto 6px;
+}
+.portrait-dpad button {
+  margin: 0;
+  height: 64px;
+  font-size: 28px;
+  border-radius: 12px;
+  background: #455873;
+}
+.portrait-dpad .empty { visibility: hidden; }
 
-/* 竖屏且窄屏：提示横屏 */
+/* 竖屏且窄屏 */
 @media (max-width: 700px) and (orientation: portrait) {
-  .game { flex-direction: column; align-items: center; gap: 8px; padding: 6px; }
+  .game {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+  }
+  canvas {
+    width: 94vw;
+    max-width: 94vw;
+  }
+  .portrait-dpad {
+    display: grid;
+  }
+  /* 隐藏面板里原来的小方向键，避免重复 */
+  .panel .directions {
+    display: none;
+  }
   .panel {
     width: 94vw;
     max-width: 94vw;
     padding: 12px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
   }
-  .panel h3, .panel .stats, .panel .directions, .panel .message { grid-column: span 2; }
-  .panel > button { margin-bottom: 0; }
-  canvas { width: 94vw; }
   .rules { display: none; }
 }
 
-/* 手机横屏：左右分栏，紧凑显示，一屏全出 */
+/* 手机横屏：左右分栏，一屏全出 */
 @media (max-height: 500px) and (orientation: landscape) {
   header { display: none; }
   .game {
@@ -160,6 +193,7 @@ button:active { transform: scale(.97); }
   button { padding: 7px; font-size: 13px; margin-bottom: 6px; }
   .message { min-height: 36px; padding: 6px; font-size: 12px; margin-top: 4px; }
   .rules { display: none; }
+  .portrait-dpad { display: none !important; }
 }
 </style>
 </head>
@@ -172,6 +206,15 @@ button:active { transform: scale(.97); }
 <div class="game">
   <div class="board-wrap">
     <canvas id="board" width="640" height="640"></canvas>
+    <!-- 竖屏大方向键：在棋盘下方 -->
+    <div class="portrait-dpad">
+      <button class="empty"> </button>
+      <button onclick="move(0,-1)">↑</button>
+      <button class="empty"> </button>
+      <button onclick="move(-1,0)">←</button>
+      <button onclick="move(0,1)">↓</button>
+      <button onclick="move(1,0)">→</button>
+    </div>
   </div>
 
   <div class="panel">
@@ -488,6 +531,9 @@ canvas.addEventListener("click", e => {
   const dy = y - player.y;
   if (Math.abs(dx) + Math.abs(dy) === 1) move(dx, dy);
 });
+
+// 阻止 iOS 双击放大手势
+document.addEventListener("gesturestart", e => e.preventDefault());
 
 fetch("levels.json")
   .then(r => r.json())
